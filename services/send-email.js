@@ -69,6 +69,16 @@ const sendWithSendgrid = async ({ name, email, message, to, isTest }) => {
 	return { ok: true, provider: 'sendgrid', status: response.status, isTest };
 }
 
+// Only set Reply-To for a plausible address, so a typo in the form can't make
+// the provider reject the send and lose the inquiry.
+const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+const buildReplyTo = (name, email) => {
+	const address = (email || '').trim();
+	if (!EMAIL_RE.test(address)) return undefined;
+	const display = (name || '').replace(/["\\<>\r\n]/g, '').trim();
+	return display ? `"${display}" <${address}>` : address;
+};
+
 const sendWithResend = async ({ name, email, message, to, isTest }) => {
 	const resendApiKey = process.env.RESEND_API_KEY;
 	if (!resendApiKey) {
@@ -86,7 +96,10 @@ const sendWithResend = async ({ name, email, message, to, isTest }) => {
 		to: [to],
 		subject,
 		html,
-		reply_to: email ? `${name} <${email}>` : undefined,
+		// Resend SDK v6 reads `replyTo` only; `reply_to` was silently dropped,
+		// so Susan's replies went to RESEND_FROM (and on to Lacy) instead of
+		// the person who wrote in.
+		replyTo: buildReplyTo(name, email),
 	});
 
 	if (error) {
