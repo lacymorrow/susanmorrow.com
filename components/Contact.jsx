@@ -127,12 +127,20 @@ class Contact extends React.Component {
 				if (response.status >= 200 && response.status < 300) {
 					return response.json();
 				}
+				// Content rule or rate limit (LAC-6012): the server says what to change.
+				if (response.status === 422 || response.status === 429) {
+					return response.json().then((body) => {
+						const err = Error(response.statusText);
+						err.userMessage = body?.error?.message;
+						throw err;
+					});
+				}
 				throw Error(response.statusText);
 			})
 			.catch((error) => {
 				// Server error
 				console.error('[sendmail] Error sending mail: ', error);
-				this.setState({ isSubmitting: false, isError: true, status: ERROR_STATUS });
+				this.setState({ isSubmitting: false, isError: true, status: error.userMessage || ERROR_STATUS });
 			});
 
 		if (result?.message) {

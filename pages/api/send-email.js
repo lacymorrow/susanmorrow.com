@@ -1,5 +1,7 @@
 import sendEmail from '../../services/send-email';
 import verifyTurnstile from '../../services/verify-turnstile';
+import { assessSubmissionContent } from '../../services/contact-abuse-guard.mjs';
+import { checkContactFormRateLimit, getClientIp } from '../../services/contact-rate-limit.mjs';
 
 const ERROR = {
 	error: {
@@ -18,6 +20,22 @@ const handler = async (req, res) => {
 			return res
 				.status(200)
 				.json({ message: 'Your message was sent, thanks for reaching out  🚀' });
+		}
+
+		// Layer 2 (LAC-6012). Runs before the rate limit so a person who fixes
+		// their message does not burn an hourly slot. Explains itself: only the
+		// honeypot above lies.
+		const verdict = assessSubmissionContent({ name, message });
+		if (verdict.action === 'reject') {
+			console.warn('[sendEmail] blocked:', verdict.reason);
+			return res.status(422).json({ error: { code: verdict.reason, message: verdict.message } });
+		}
+
+		// Layer 3 (LAC-6012).
+		const rateLimit = checkContactFormRateLimit(getClientIp(req));
+		if (!rateLimit.allowed) {
+			console.warn('[sendEmail] blocked: rate_limited');
+			return res.status(429).json({ error: { code: 'rate_limited', message: rateLimit.error } });
 		}
 
 		// Verify Turnstile token (skip gracefully if not configured or token missing)

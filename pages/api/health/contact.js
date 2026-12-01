@@ -13,6 +13,9 @@
  * endpoint is open (so monitoring keeps working even before the token exists).
  */
 
+import { assessSubmissionContent } from '../../../services/contact-abuse-guard.mjs';
+import { RATE_LIMIT } from '../../../services/contact-rate-limit.mjs';
+
 const RESEND_DOMAINS_URL = 'https://api.resend.com/domains';
 const RESEND_SUPPRESSIONS_URL = 'https://api.resend.com/suppressions';
 
@@ -85,7 +88,42 @@ const checkRecipientNotSuppressed = async () => {
 	}
 };
 
+// LAC-6012. Every check below answers "can we send mail"; none asked "can this
+// form be abused". POST runs the abuse guard on a supplied payload and returns
+// the verdict, sending no email, so the monitor can assert the mitigation is
+// still live. Unlike GET it is never open: no token configured means no access
+// (an open endpoint that scores payloads is a spam-tuning oracle).
+const HONEYPOT_FIELDS = ['phone', 'address'];
+
+const handleAbuseProbe = (req, res) => {
+	if (!process.env.HEALTHCHECK_TOKEN || !isAuthorized(req)) {
+		return res.status(401).json({ ok: false, error: 'Unauthorized' });
+	}
+	const payload = req.body && typeof req.body === 'object' ? req.body : null;
+	if (!payload) return res.status(400).json({ ok: false, error: 'Body must be JSON' });
+
+	const asString = (v) => (typeof v === 'string' ? v : '');
+	const tripped = HONEYPOT_FIELDS.some((field) => asString(payload[field]).trim());
+	const verdict = tripped
+		? { action: 'drop', reason: 'honeypot' }
+		: assessSubmissionContent({ name: asString(payload.name), message: asString(payload.message) });
+
+	return res.status(200).json({
+		ok: true,
+		mitigation: {
+			honeypot_fields: HONEYPOT_FIELDS,
+			rate_limit: {
+				requests: RATE_LIMIT.requests,
+				duration_seconds: RATE_LIMIT.durationSeconds,
+				backend: 'memory',
+			},
+		},
+		verdict,
+	});
+};
+
 const handler = async (req, res) => {
+	if (req.method === 'POST') return handleAbuseProbe(req, res);
 	if (req.method !== 'GET') {
 		return res.status(405).json({ ok: false, error: 'Method not allowed' });
 	}
