@@ -102,7 +102,7 @@ const Index = () => <Layout>
 									<ul className="actions flex">
 										<li><Link href="/about" className="button next">About Susan</Link></li>
 										<li>
-											<a target="_blank" rel="noopener noreferrer" href="https://www.psychologytoday.com/profile/51938" className="sx-verified-seal button special flex align-center">
+											<a target="_blank" rel="noopener noreferrer" href="https://www.psychologytoday.com/us/therapists/susan-morrow-charlotte-nc/51938" className="sx-verified-seal button special flex align-center">
 												<img style={{ width: 'auto', maxWidth: '155px', height: 'auto' }} src="/images/logo-psychology-today.svg" alt="Susan Morrow on Psychology Today" width="832" height="184" />
 											</a>
 										</li>

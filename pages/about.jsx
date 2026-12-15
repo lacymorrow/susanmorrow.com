@@ -64,7 +64,7 @@ const About = () => <Layout>
 								<li>Founding board member, Carolinas Center for Emotionally Focused Therapy</li>
 								<li>Past President, South Central Piedmont Chapter of Marriage and Family Therapists</li>
 								<li><a href="https://www.socialworkers.org/" target="_blank" rel="noopener noreferrer">National Association of Social Workers</a></li>
-								<li><a href="https://www.agpa.org/" target="_blank" rel="noopener noreferrer">American Group Psychotherapy Association</a></li>
+								<li><a href="https://agpa.org/" target="_blank" rel="noopener noreferrer">American Group Psychotherapy Association</a></li>
 								<li>Co-President, <a href="https://carolinasgps.org/" target="_blank" rel="noopener noreferrer">Carolinas Group Psychotherapy Society</a></li>
 								<li>Professional Member, Mental Health America</li>
 								<li>Member of the Academy of Certified Social Workers</li>
