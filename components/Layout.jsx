@@ -122,7 +122,7 @@ class Layout extends React.Component {
                 {
                     "@type": "Organization",
                     "name": "American Group Psychotherapy Association",
-                    "url": "https://www.agpa.org/"
+                    "url": "https://agpa.org/"
                 }
             ]
         };
